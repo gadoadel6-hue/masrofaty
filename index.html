@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مصروفاتي">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<title>مصروفاتي</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#1f2937;--muted:#6b7280;--primary:#0f766e;--danger:#dc2626;--border:#e5e7eb}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1215;--card:#162026;--text:#e5e7eb;--muted:#9ca3af;--border:#26323a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
+header{background:var(--primary);color:#fff;padding:20px 18px 26px;border-radius:0 0 24px 24px}
+header h1{margin:0 0 4px;font-size:20px}
+.month{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.month button{background:rgba(255,255,255,.2);border:0;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px}
+.total{font-size:34px;font-weight:700}
+.sub{opacity:.85;font-size:14px}
+.budget{margin-top:12px}
+.bar{height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#fff;border-radius:4px}
+.bar i.over{background:#fca5a5}
+main{padding:16px}
+h2{font-size:16px;margin:18px 4px 10px;color:var(--muted)}
+.card{background:var(--card);border-radius:16px;padding:6px 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.info{flex:1;min-width:0}
+.info b{display:block;font-size:15px}
+.info small{color:var(--muted)}
+.amt{font-weight:700}
+.cat-bar{height:6px;background:var(--border);border-radius:3px;margin-top:6px;overflow:hidden}
+.cat-bar i{display:block;height:100%}
+.empty{text-align:center;color:var(--muted);padding:30px 0}
+.fab{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--primary);color:#fff;border:0;border-radius:30px;padding:16px 34px;font-size:17px;font-weight:700;box-shadow:0 6px 20px rgba(15,118,110,.4)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;z-index:10}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:100%;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input{width:100%;padding:14px;font-size:17px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);font-family:inherit}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cats button{border:2px solid transparent;background:var(--bg);border-radius:12px;padding:8px 2px;font-size:12px;color:var(--text);font-family:inherit}
+.cats button span{display:block;font-size:22px}
+.cats button.sel{border-color:var(--primary)}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1;padding:14px;border-radius:12px;border:0;font-size:16px;font-weight:700;font-family:inherit}
+.save{background:var(--primary);color:#fff}
+.cancel{background:var(--bg);color:var(--text)}
+.del{background:transparent;color:var(--danger);border:0;font-size:15px;margin-top:12px;width:100%;padding:8px;font-family:inherit}
+.backup{padding:14px}.backup p{margin:0;color:var(--muted);font-size:14px}.backup .actions{margin-top:12px}
+.link{background:none;border:0;color:#fff;text-decoration:underline;font-size:13px;padding:0;font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>مصروفاتي 💰</h1>
+  <div class="month">
+    <button id="next">›</button>
+    <span id="monthName"></span>
+    <button id="prev">‹</button>
+  </div>
+  <div class="sub">إجمالي مصروفات الشهر</div>
+  <div class="total" id="total">0</div>
+  <div class="budget" id="budgetBox"></div>
+</header>
+<main>
+  <h2>حسب الفئة</h2>
+  <div class="card" id="byCat"></div>
+  <h2>العمليات</h2>
+  <div class="card" id="list"></div>
+  <h2>نسخة احتياطية</h2>
+  <div class="card backup">
+    <p>احفظ نسخة من كل مصاريفك في ملف، وترجّعها في أي وقت.</p>
+    <div class="actions">
+      <button class="save" id="exportBtn">⬆️ تصدير نسخة</button>
+      <button class="cancel" id="importBtn">⬇️ استرجاع نسخة</button>
+    </div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+</main>
+<button class="fab" id="addBtn">+ إضافة مصروف</button>
+
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet">
+    <h3 id="sheetTitle">مصروف جديد</h3>
+    <label>المبلغ</label>
+    <input id="fAmount" type="number" inputmode="decimal" placeholder="0">
+    <label>الفئة</label>
+    <div class="cats" id="fCats"></div>
+    <label>ملاحظة (اختياري)</label>
+    <input id="fNote" type="text" placeholder="مثلاً: غدا مع الشغل">
+    <label>التاريخ</label>
+    <input id="fDate" type="date">
+    <div class="actions">
+      <button class="save" id="saveBtn">حفظ</button>
+      <button class="cancel" id="cancelBtn">إلغاء</button>
+    </div>
+    <button class="del" id="delBtn">حذف المصروف</button>
+  </div>
+</div>
+
+<script>
+const CATS=[
+ {id:'food',n:'أكل',e:'🍔',c:'#f59e0b'},{id:'transport',n:'مواصلات',e:'🚗',c:'#3b82f6'},
+ {id:'bills',n:'فواتير',e:'💡',c:'#8b5cf6'},{id:'shopping',n:'تسوق',e:'🛍️',c:'#ec4899'},
+ {id:'health',n:'صحة',e:'💊',c:'#10b981'},{id:'fun',n:'خروج',e:'🎉',c:'#f97316'},
+ {id:'home',n:'البيت',e:'🏠',c:'#14b8a6'},{id:'other',n:'أخرى',e:'📦',c:'#6b7280'}];
+const $=id=>document.getElementById(id);
+let data=JSON.parse(localStorage.getItem('exp')||'[]');
+let budget=+localStorage.getItem('budget')||0;
+let view=new Date();view.setDate(1);
+let editing=null,selCat='food';
+const fmt=n=>n.toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
+const save=()=>localStorage.setItem('exp',JSON.stringify(data));
+const key=d=>d.slice(0,7);
+const curKey=()=>view.getFullYear()+'-'+String(view.getMonth()+1).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const cat=id=>CATS.find(c=>c.id===id)||CATS[7];
+
+function render(){
+  $('monthName').textContent=view.toLocaleDateString('ar-EG',{month:'long',year:'numeric'});
+  const items=data.filter(x=>key(x.date)===curKey()).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const total=items.reduce((s,x)=>s+x.amount,0);
+  $('total').textContent=fmt(total);
+  if(budget){
+    const p=Math.min(100,total/budget*100);
+    $('budgetBox').innerHTML=`<div class="sub">الميزانية ${fmt(budget)} · ${total>budget?'تجاوزت بـ '+fmt(total-budget):'متبقي '+fmt(budget-total)} <button class="link" id="setB">تعديل</button></div><div class="bar"><i class="${total>budget?'over':''}" style="width:${p}%"></i></div>`;
+  }else $('budgetBox').innerHTML=`<button class="link" id="setB">+ حدد ميزانية شهرية</button>`;
+  $('setB').onclick=()=>{const v=prompt('الميزانية الشهرية:',budget||'');if(v!==null){budget=+v||0;localStorage.setItem('budget',budget);render()}};
+
+  const sums={};items.forEach(x=>sums[x.cat]=(sums[x.cat]||0)+x.amount);
+  const sc=Object.entries(sums).sort((a,b)=>b[1]-a[1]);
+  $('byCat').innerHTML=sc.length?sc.map(([id,v])=>{const c=cat(id);return `<div class="row"><div class="ico" style="background:${c.c}22">${c.e}</div><div class="info"><b>${c.n}</b><div class="cat-bar"><i style="width:${v/total*100}%;background:${c.c}"></i></div></div><div class="amt">${fmt(v)}</div></div>`}).join(''):'<div class="empty">مفيش مصروفات الشهر ده</div>';
+
+  $('list').innerHTML=items.length?items.map(x=>{const c=cat(x.cat);return `<div class="row" data-id="${x.id}"><div class="ico" style="background:${c.c}22">${c.e}</div><div class="info"><b>${x.note?esc(x.note):c.n}</b><small>${c.n} · ${new Date(x.date).toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}</small></div><div class="amt">${fmt(x.amount)}</div></div>`}).join(''):'<div class="empty">دوس على "إضافة مصروف" عشان تبدأ</div>';
+  document.querySelectorAll('#list .row').forEach(r=>r.onclick=()=>openSheet(data.find(x=>x.id==r.dataset.id)));
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function drawCats(){
+  $('fCats').innerHTML=CATS.map(c=>`<button data-c="${c.id}" class="${c.id===selCat?'sel':''}"><span>${c.e}</span>${c.n}</button>`).join('');
+  $('fCats').querySelectorAll('button').forEach(b=>b.onclick=()=>{selCat=b.dataset.c;drawCats()});
+}
+function openSheet(item){
+  editing=item||null;
+  $('sheetTitle').textContent=item?'تعديل المصروف':'مصروف جديد';
+  $('fAmount').value=item?item.amount:'';
+  $('fNote').value=item?item.note:'';
+  $('fDate').value=item?item.date:today();
+  selCat=item?item.cat:'food';
+  $('delBtn').style.display=item?'block':'none';
+  drawCats();$('sheetBg').classList.add('open');
+  if(!item)setTimeout(()=>$('fAmount').focus(),100);
+}
+const close=()=>$('sheetBg').classList.remove('open');
+$('addBtn').onclick=()=>openSheet();
+$('cancelBtn').onclick=close;
+$('sheetBg').onclick=e=>{if(e.target.id==='sheetBg')close()};
+$('saveBtn').onclick=()=>{
+  const amount=parseFloat($('fAmount').value);
+  if(!amount||amount<=0){$('fAmount').focus();return}
+  const rec={amount,cat:selCat,note:$('fNote').value.trim(),date:$('fDate').value||today()};
+  if(editing)Object.assign(editing,rec);else data.push({id:Date.now(),...rec});
+  save();close();render();
+};
+$('delBtn').onclick=()=>{if(confirm('متأكد إنك عايز تحذف المصروف ده؟')){data=data.filter(x=>x!==editing);save();close();render()}};
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);render()};
+$('next').onclick=()=>{view.setMonth(view.getMonth()+1);render()};
+$('exportBtn').onclick=async()=>{
+  const json=JSON.stringify({app:'masrofaty',version:1,exported:new Date().toISOString(),budget,data},null,2);
+  const name='masrofaty-'+today()+'.json';
+  const file=new File([json],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'نسخة مصروفاتي'});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());
+    const arr=Array.isArray(o)?o:o.data;
+    if(!Array.isArray(arr)||!arr.every(x=>x&&typeof x.amount==='number'&&typeof x.date==='string'))throw 0;
+    if(!confirm(`النسخة فيها ${arr.length} مصروف. استرجاعها هيستبدل البيانات الحالية (${data.length} مصروف). تكمل؟`))return;
+    data=arr.map((x,i)=>({id:x.id||Date.now()+i,amount:x.amount,cat:x.cat||'other',note:x.note||'',date:x.date}));
+    if(!Array.isArray(o)&&typeof o.budget==='number'){budget=o.budget;localStorage.setItem('budget',budget)}
+    save();render();alert('تم استرجاع النسخة ✅');
+  }catch{alert('الملف ده مش نسخة صالحة من مصروفاتي')}
+};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
